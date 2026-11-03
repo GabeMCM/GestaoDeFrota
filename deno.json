@@ -1,0 +1,13 @@
+{
+  "tasks": {
+    "start": "deno run --allow-net --allow-read --allow-env src/server.ts",
+    "dev": "deno run --watch --allow-net --allow-read --allow-env src/server.ts"
+  },
+  "imports": {
+    "hono": "npm:hono@^4.6.0",
+    "hono/": "npm:/hono@^4.6.0/",
+    "mongodb": "npm:mongodb@^6.10.0",
+    "bcryptjs": "npm:bcryptjs@^2.4.3",
+    "jose": "npm:jose@^5.9.6"
+  }
+}

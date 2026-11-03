@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gestão de Frota Executiva</title>
+  <meta name="description" content="Sistema executivo mobile-first de gestão de frotas e armazenamento rápido." />
+  <meta name="theme-color" content="#0a0d14" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <!-- Toast Container para Alertas e Feedback -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ===================================================================== -->
+  <!--                      TELA DE AUTENTICAÇÃO (LOGIN)                     -->
+  <!-- ===================================================================== -->
+  <div id="loginView" class="login-screen hidden">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.5 2.8C2.1 11.1 2 11.5 2 12v4c0 .6.4 1 1 1h2"/>
+            <circle cx="7" cy="17" r="2"/>
+            <circle cx="17" cy="17" r="2"/>
+          </svg>
+        </div>
+        <h1 style="font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em;">Frota Executiva</h1>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">Controle de quilometragem e combustível</p>
+      </div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label" for="loginEmail">E-mail de Acesso</label>
+          <input type="email" id="loginEmail" class="input-control" placeholder="motorista@frota.com" required autocomplete="username" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="loginPassword">Senha</label>
+          <input type="password" id="loginPassword" class="input-control" placeholder="••••••••" required autocomplete="current-password" />
+        </div>
+
+        <button type="submit" id="btnLoginSubmit" class="btn btn-primary btn-block" style="margin-top: 18px;">
+          Entrar no Sistema
+        </button>
+      </form>
+
+      <!-- Acessos Rápidos de Demonstração / Teste -->
+      <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-subtle); text-align: center;">
+        <span style="font-size: 0.72rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em;">Acessos de Teste</span>
+        <div style="display: flex; gap: 8px; margin-top: 10px;">
+          <button type="button" id="btnFastLoginDriver" class="btn btn-secondary" style="flex: 1; font-size: 0.78rem; padding: 8px;">
+            Motorista
+          </button>
+          <button type="button" id="btnFastLoginAdmin" class="btn btn-secondary" style="flex: 1; font-size: 0.78rem; padding: 8px;">
+            Administrador
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!--                     APLICAÇÃO PRINCIPAL (APP VIEW)                    -->
+  <!-- ===================================================================== -->
+  <div id="appView" class="app-container hidden">
+
+    <!-- Topbar Executivo -->
+    <header class="app-header">
+      <div class="brand-wrapper">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.5 2.8C2.1 11.1 2 11.5 2 12v4c0 .6.4 1 1 1h2"/>
+            <circle cx="7" cy="17" r="2"/>
+            <circle cx="17" cy="17" r="2"/>
+          </svg>
+        </div>
+        <div class="brand-title">
+          <span>Frota</span>
+          <span class="brand-badge">EXEC</span>
+        </div>
+      </div>
+
+      <div class="header-user">
+        <div class="user-meta">
+          <div class="user-name" id="userNameDisplay">-</div>
+          <span class="user-role-badge" id="userRoleDisplay">-</span>
+        </div>
+        <button id="btnLogout" class="btn-icon-subtle" title="Sair do Sistema">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Conteúdo Dinâmico das Abas -->
+    <main class="content-area">
+
+      <!-- ================================================================= -->
+      <!-- ABA 1: NOVO LANÇAMENTO (MOBILE FIRST - OTIMIZADO PARA MOTORISTA) -->
+      <!-- ================================================================= -->
+      <section id="pane_new_trip" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Novo Lançamento de Serviço</h2>
+              <p class="card-subtitle">Entrada rápida de odômetro e combustível</p>
+            </div>
+          </div>
+
+          <form id="formNewTrip">
+            <!-- Veículo -->
+            <div class="form-group">
+              <label class="form-label" for="tripVehicle">Veículo da Frota</label>
+              <select id="tripVehicle" class="select-control" required>
+                <option value="">Carregando veículos...</option>
+              </select>
+            </div>
+
+            <!-- Horários de Início e Fim -->
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="tripStartTime">Início de Serviço</label>
+                <input type="datetime-local" id="tripStartTime" class="input-control text-mono" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tripEndTime">Término de Serviço</label>
+                <input type="datetime-local" id="tripEndTime" class="input-control text-mono" required />
+              </div>
+            </div>
+
+            <!-- Quilometragem Inicial e Final -->
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="tripStartKm">Km Inicial</label>
+                <input type="number" step="0.1" id="tripStartKm" class="input-control text-mono" placeholder="Ex: 45000" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tripEndKm">Km Final</label>
+                <input type="number" step="0.1" id="tripEndKm" class="input-control text-mono" placeholder="Ex: 45150" required />
+              </div>
+            </div>
+
+            <!-- Indicador Instantâneo de Km Rodado -->
+            <div class="km-preview-box">
+              <span class="km-preview-label">Distância Percorrida Calculada:</span>
+              <span class="km-preview-value" id="diffKmValue">0 km</span>
+            </div>
+
+            <!-- Seção de Combustível -->
+            <div style="margin: 16px 0 10px; padding-top: 12px; border-top: 1px solid var(--border-subtle);">
+              <span style="font-size: 0.72rem; font-weight: 700; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em;">
+                Abastecimento / Posto (Opcional)
+              </span>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="tripFuelSpent">Valor Gasto (R$)</label>
+                <input type="number" step="0.01" id="tripFuelSpent" class="input-control text-mono" placeholder="0,00" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tripFuelLiters">Litros</label>
+                <input type="number" step="0.01" id="tripFuelLiters" class="input-control text-mono" placeholder="Ex: 25.5" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="tripGasStation">Nome do Posto</label>
+              <input type="text" id="tripGasStation" class="input-control" placeholder="Ex: Posto Ipiranga Centro" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="tripNotes">Observações</label>
+              <textarea id="tripNotes" class="textarea-control" placeholder="Ex: Rota zona norte, entrega sem avarias."></textarea>
+            </div>
+
+            <button type="submit" id="btnSubmitTrip" class="btn btn-primary btn-block" style="margin-top: 10px;">
+              Registrar Saída / Serviço
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- ABA 2: HISTÓRICO DE LANÇAMENTOS                                   -->
+      <!-- ================================================================= -->
+      <section id="pane_trips" class="tab-pane hidden">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+          <h2 style="font-size: 1rem; font-weight: 600;">Histórico de Saídas</h2>
+          <input type="month" id="filterTripsMonth" class="input-control text-mono" style="width: auto; padding: 6px 10px; font-size: 0.8rem;" />
+        </div>
+        <div id="tripsListContainer" class="trips-list"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- ABA 3: RELATÓRIOS, MÉDIAS E CÁLCULOS                              -->
+      <!-- ================================================================= -->
+      <section id="pane_reports" class="tab-pane hidden">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+          <h2 style="font-size: 1rem; font-weight: 600;">Painel Executivo de Médias</h2>
+          <input type="month" id="reportMonthFilter" class="input-control text-mono" style="width: auto; padding: 6px 10px; font-size: 0.8rem;" />
+        </div>
+
+        <!-- Grade de Métricas Principais -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Km Total Rodado</span>
+            <span class="metric-value text-blue" id="repTotalKm">0 km</span>
+            <span class="metric-sub">Distância acumulada</span>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-label">Total Combustível</span>
+            <span class="metric-value text-amber" id="repTotalFuel">R$ 0,00</span>
+            <span class="metric-sub" id="repTotalLiters">0 L</span>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-label">Custo Médio / Km</span>
+            <span class="metric-value" id="repCostPerKm">R$ 0,00/km</span>
+            <span class="metric-sub">R$ por km rodado</span>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-label">Consumo Médio</span>
+            <span class="metric-value text-emerald" id="repAvgKmPerL">0 km/L</span>
+            <span class="metric-sub" id="repTotalTrips">0 saídas</span>
+          </div>
+        </div>
+
+        <!-- Tabela por Veículo -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Desempenho por Veículo</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Veículo</th>
+                  <th>Km Total</th>
+                  <th>Gasto (R$)</th>
+                  <th>Saídas</th>
+                </tr>
+              </thead>
+              <tbody id="repVehicleTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tabela por Motorista -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Desempenho por Motorista</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Motorista</th>
+                  <th>Km Rodado</th>
+                  <th>Gasto (R$)</th>
+                  <th>Saídas</th>
+                </tr>
+              </thead>
+              <tbody id="repDriverTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- ABA 4: EXPORTAÇÃO E EXPURGO DO MÊS RETRASADO (ADMIN)              -->
+      <!-- ================================================================= -->
+      <section id="pane_export_cleanup" class="tab-pane hidden">
+        <!-- Card Informativo de Fluxo de Trabalho -->
+        <div class="card" style="border-left: 3px solid var(--accent-blue);">
+          <div style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+            <strong style="color: var(--text-main);">Fluxo de Armazenamento Rápido:</strong>
+            Este sistema registra e consolida as corridas diárias. A equipe responsável pode baixar a planilha completa (CSV/Excel) para transferência ao sistema principal e, após a validação, executar o expurgo dos dados antigos (mês retrasado) com um clique.
+          </div>
+        </div>
+
+        <!-- Card de Exportação -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Exportação para Sistema Principal</h2>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="exportMonthSelect">Mês de Referência para Extração</label>
+            <select id="exportMonthSelect" class="select-control">
+              <option value="all">Todo o Histórico Disponível</option>
+            </select>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;">
+            <button type="button" id="btnExportCsv" class="btn btn-emerald btn-block">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Baixar Planilha CSV (Compatível com Excel)
+            </button>
+            <button type="button" id="btnExportJson" class="btn btn-secondary btn-block">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              Baixar Arquivo JSON (Para Carga / API)
+            </button>
+          </div>
+        </div>
+
+        <!-- Card de Expurgo do Mês Retrasado -->
+        <div class="card" style="border-color: rgba(244, 63, 94, 0.3);">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title text-rose">Expurgo do Mês Retrasado</h2>
+              <p class="card-subtitle" id="cleanupCutoffDesc">Apagar registros anteriores ao mês passado</p>
+            </div>
+            <span class="user-role-badge" id="cleanupCountBadge" style="background: rgba(244, 63, 94, 0.15); color: var(--accent-rose); border: 1px solid rgba(244, 63, 94, 0.3);">
+              0 registros
+            </span>
+          </div>
+
+          <div id="cleanupPreviewBox" style="margin-bottom: 16px;"></div>
+
+          <button type="button" id="btnExecutePurge" class="btn btn-danger btn-block" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+            Apagar Mês Retrasado Permanentemente
+          </button>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- ABA 5: CADASTROS DE VEÍCULOS E MOTORISTAS (ADMIN)                 -->
+      <!-- ================================================================= -->
+      <section id="pane_management" class="tab-pane hidden">
+        <!-- Cadastro de Veículos -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Cadastrar Novo Veículo</h2>
+          </div>
+          <form id="formNewVehicle">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="newVehPlate">Placa</label>
+                <input type="text" id="newVehPlate" class="input-control text-mono" placeholder="ABC1D23" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="newVehModel">Modelo</label>
+                <input type="text" id="newVehModel" class="input-control" placeholder="Fiorino 1.4" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="newVehBrand">Marca</label>
+                <input type="text" id="newVehBrand" class="input-control" placeholder="Fiat" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="newVehKm">Km Atual</label>
+                <input type="number" id="newVehKm" class="input-control text-mono" placeholder="0" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Salvar Veículo</button>
+          </form>
+
+          <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-subtle);">
+            <h3 style="font-size: 0.85rem; font-weight: 600; margin-bottom: 10px;">Veículos Ativos</h3>
+            <div id="manageVehiclesList" class="trips-list"></div>
+          </div>
+        </div>
+
+        <!-- Cadastro de Usuários / Motoristas -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Cadastrar Novo Usuário / Motorista</h2>
+          </div>
+          <form id="formNewUser">
+            <div class="form-group">
+              <label class="form-label" for="newUserName">Nome Completo</label>
+              <input type="text" id="newUserName" class="input-control" placeholder="Nome do motorista" required />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="newUserEmail">E-mail (Login)</label>
+                <input type="email" id="newUserEmail" class="input-control" placeholder="email@frota.com" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="newUserPassword">Senha</label>
+                <input type="password" id="newUserPassword" class="input-control" placeholder="••••••" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="newUserRole">Perfil</label>
+                <select id="newUserRole" class="select-control">
+                  <option value="driver">Motorista</option>
+                  <option value="admin">Administrador</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="newUserPhone">Telefone</label>
+                <input type="text" id="newUserPhone" class="input-control" placeholder="(11) 90000-0000" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Salvar Usuário</button>
+          </form>
+
+          <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-subtle);">
+            <h3 style="font-size: 0.85rem; font-weight: 600; margin-bottom: 10px;">Usuários Cadastrados</h3>
+            <div id="manageDriversList" class="trips-list"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Barra de Navegação Inferior (Mobile First) -->
+    <nav class="bottom-nav">
+      <button class="nav-tab active" data-tab="new_trip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="16"/>
+          <line x1="8" y1="12" x2="16" y2="12"/>
+        </svg>
+        <span class="nav-tab-label">Lançar</span>
+      </button>
+
+      <button class="nav-tab" data-tab="trips">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span class="nav-tab-label">Histórico</span>
+      </button>
+
+      <button class="nav-tab" data-tab="reports">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <line x1="18" y1="20" x2="18" y2="10"/>
+          <line x1="12" y1="20" x2="12" y2="4"/>
+          <line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <span class="nav-tab-label">Médias</span>
+      </button>
+
+      <button class="nav-tab admin-only" data-tab="export_cleanup">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span class="nav-tab-label">Exportar/Limpar</span>
+      </button>
+
+      <button class="nav-tab admin-only" data-tab="management">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        <span class="nav-tab-label">Cadastros</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!--               MODAL DE CONFIRMAÇÃO DE EXPURGO SEGURO                 -->
+  <!-- ===================================================================== -->
+  <div id="modalPurge" class="modal-overlay">
+    <div class="modal-box">
+      <h3 class="modal-title text-rose">Confirmar Expurgo Permanente</h3>
+      <p class="modal-desc">
+        Atenção: Todos os registros de saídas e combustível anteriores ao mês passado serão <strong>apagados definitivamente</strong> do banco de dados para liberar espaço e otimizar o sistema.<br><br>
+        Certifique-se de que a outra equipe já transferiu os dados para o sistema corporativo.
+      </p>
+
+      <div style="margin-bottom: 16px;">
+        <button type="button" id="btnBackupBeforePurge" class="btn btn-secondary btn-block" style="font-size: 0.8rem;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Baixar Cópia de Segurança em CSV Agora
+        </button>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="btnCancelPurge" class="btn btn-secondary">Cancelar</button>
+        <button type="button" id="btnConfirmPurgeAction" class="btn btn-danger">Sim, Apagar Definitivamente</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
